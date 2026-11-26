@@ -2,156 +2,391 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ソレイル（NH-EN12A1）置台・設置シミュレーター</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>ソレイル（NH-EN12A1）設置・置台シミュレーター</title>
   <style>
     :root {
-      --background: #f8fafc;
-      --foreground: #0f172a;
-      --muted-foreground: #475569;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --card-border: #cbd5e1;
       --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
       --primary: #0284c7;
-      --primary-foreground: #ffffff;
+      --primary-fg: #ffffff;
       --success: #16a34a;
       --warning: #d97706;
       --error: #dc2626;
     }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      background: var(--background) !important;
-      color: var(--foreground) !important;
+      margin: 0;
+      padding: 10px;
+      background: var(--bg);
+      color: var(--fg);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
     }
-    @media (max-width: 768px) {
-      .grid-cols-12 > .col-span-5,
-      .grid-cols-12 > .col-span-4,
-      .grid-cols-12 > .col-span-3 {
-        grid-column: span 12 / span 12 !important;
+    .app-shell {
+      max-width: 1140px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .header-title { font-size: 16px; font-weight: 700; color: var(--fg); margin: 0; }
+    .header-sub { font-size: 11px; color: var(--muted); margin: 2px 0 0 0; }
+    .print-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .preset-btn, .step-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--fg);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .preset-btn.active, .step-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .step-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .sliders-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .slider-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: var(--fg);
+      min-width: 52px;
+      text-align: right;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+      height: 24px;
+      width: 110px;
+      cursor: pointer;
+    }
+    /* Desktop 3-column layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 5fr 4fr 3fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .panel-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .panel-title { font-weight: 700; color: var(--fg); }
+    .panel-meta { font-size: 11px; color: var(--muted); }
+    .drawing-svg {
+      width: 100%;
+      height: 270px;
+      display: block;
+      background: #fcfdff;
+      border-radius: 6px;
+    }
+    .photo-frame {
+      width: 100%;
+      height: 165px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      overflow: hidden;
+    }
+    .photo-frame img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .specs-list {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .summary-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    /* DS-80MSF Only Reference Section */
+    .ds80-extra {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .ds80-extra.hidden { display: none !important; }
+    .ref-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px;
+    }
+    .ref-title { font-weight: 700; font-size: 12px; color: var(--fg); margin-bottom: 6px; }
+    .step-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      background: #ffffff;
+    }
+    .step-table th, .step-table td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+      text-align: center;
+    }
+    .step-table th { background: #e2e8f0; color: #1e293b; font-weight: 700; }
+    .step-table tr.active-row { background: #e0f2fe; font-weight: 700; }
+    .step-table tr { cursor: pointer; }
+
+    /* Mobile Smartphone Optimization (< 768px) */
+    @media (max-width: 767px) {
+      body { padding: 6px; font-size: 14px; }
+      .app-shell { padding: 10px; border-radius: 10px; }
+      .header-title { font-size: 15px; }
+      .preset-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
       }
+      .preset-btn {
+        width: 100%;
+        padding: 10px 8px;
+        font-size: 13px;
+        text-align: center;
+      }
+      .controls-row { flex-direction: column; align-items: stretch; gap: 10px; }
+      .step-group {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        width: 100%;
+      }
+      .step-group .step-label { grid-column: 1 / -1; font-weight: 700; font-size: 12px; }
+      .step-btn { padding: 9px 4px; font-size: 12px; text-align: center; }
+      .sliders-group { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
+      .slider-item {
+        justify-content: space-between;
+        background: #f8fafc;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+      }
+      input[type="range"] { flex: 1; max-width: 58%; height: 28px; }
+      .main-grid { grid-template-columns: 1fr; gap: 10px; }
+      .drawing-svg { height: 290px; }
+      .ds80-extra { grid-template-columns: 1fr; }
     }
-    @page {
-      size: A4 landscape;
-      margin: 8mm;
-    }
+
+    /* A4 Landscape Print Optimization */
+    @page { size: A4 landscape; margin: 8mm; }
     @media print {
       .no-print { display: none !important; }
-      body { background: #ffffff !important; color: #000000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .print-container { max-width: 100% !important; padding: 0 !important; box-shadow: none !important; }
+      body { background: #fff !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .app-shell { box-shadow: none !important; border: none !important; padding: 0 !important; max-width: 100% !important; }
+      .main-grid { grid-template-columns: 5fr 4fr 3fr !important; }
+      .drawing-svg { height: 235px !important; }
+      .ds80-extra { grid-template-columns: 7fr 5fr !important; margin-top: 8px !important; padding-top: 8px !important; }
     }
   </style>
 </head>
-<body class="antialiased p-2 md:p-4 m-0 select-none">
-  <div class="print-container max-w-6xl mx-auto bg-white border border-slate-200 rounded-lg shadow-sm p-3 md:p-4 space-y-2.5 text-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <div class="header-bar">
       <div>
-        <h1 class="text-sm md:text-base font-bold text-slate-900">パナソニック電気衣類乾燥機「ソレイル（NH-EN12A1）」設置・置台シミュレーター</h1>
-        <p class="text-[11px] text-slate-500">ヨシマチデンキ ／ 現場実測寸法（すき間幅635mm・窓枠下端FL+2000mm・袖壁スイッチ回避）対応</p>
+        <h1 class="header-title">パナソニック「ソレイル（NH-EN12A1）」設置・置台シミュレーター</h1>
+        <p class="header-sub">現場実測（すき間幅 635mm・窓枠下端 FL+2000mm・右袖壁スイッチ回避）対応</p>
       </div>
-      <button onclick="window.print()" class="no-print px-3 py-1.5 rounded bg-sky-600 text-white hover:bg-sky-700 cursor-pointer font-semibold shadow-sm">🖨️ A4で印刷 / PDF保存</button>
-    </div>
-    <!-- Row 1: Preset buttons & Print button -->
-    <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-[var(--card-border)]">
-      <div class="flex flex-wrap items-center gap-1" id="presets">
-        <button data-preset="ds80msf" class="preset-btn px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">乾太くん DS-80MSF</button>
-        <button data-preset="ds80lsf" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">乾太くん DS-80LSF</button>
-        <button data-preset="n31uc" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">パナ N-31U-C</button>
-        <button data-preset="nuf51" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">パナ N-UF51</button>
-        <button data-preset="nuf12" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">パナ N-UF12</button>
-      </div>
-      
+      <button onclick="window.print()" class="print-btn no-print">🖨️ A4で印刷 / PDF保存</button>
     </div>
 
-    <!-- Row 2: Exact Step Height Buttons (刻印1〜5 etc.) & Sliders -->
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
-      <div class="flex flex-wrap items-center gap-1" id="step-buttons"></div>
-      <div class="flex flex-wrap items-center gap-2.5">
-        <label class="flex items-center gap-1 text-[var(--muted-foreground)]">
-          台高 <span id="lbl-h" class="font-mono font-semibold text-[var(--foreground)] w-14 text-right">840mm</span>
-          <input id="rng-h" type="range" min="500" max="1390" step="10" value="840" class="w-16 accent-[var(--primary)]" />
+    <!-- Row 1: Stand Model Preset Buttons -->
+    <div class="preset-row" id="presets">
+      <button data-preset="ds80msf" class="preset-btn active">乾太くん DS-80MSF</button>
+      <button data-preset="ds80lsf" class="preset-btn">乾太くん DS-80LSF</button>
+      <button data-preset="n31uc" class="preset-btn">パナ N-31U-C</button>
+      <button data-preset="nuf51" class="preset-btn">パナ N-UF51</button>
+      <button data-preset="nuf12" class="preset-btn">パナ N-UF12</button>
+    </div>
+
+    <!-- Row 2: Step Height Buttons & Sliders -->
+    <div class="controls-row">
+      <div class="step-group" id="step-buttons"></div>
+      <div class="sliders-group">
+        <label class="slider-item">
+          <span>台高</span>
+          <span id="lbl-h" class="slider-val">840mm</span>
+          <input id="rng-h" type="range" min="500" max="1390" step="10" value="840" />
         </label>
-        <label class="flex items-center gap-1 text-[var(--muted-foreground)]">
-          エルボ <span id="lbl-e" class="font-mono font-semibold text-[var(--foreground)] w-12 text-right">150mm</span>
-          <input id="rng-e" type="range" min="80" max="250" step="5" value="150" class="w-14 accent-[var(--primary)]" />
+        <label class="slider-item">
+          <span>エルボ</span>
+          <span id="lbl-e" class="slider-val">150mm</span>
+          <input id="rng-e" type="range" min="80" max="250" step="5" value="150" />
         </label>
-        <label class="flex items-center gap-1 text-[var(--muted-foreground)]">
-          前出し <span id="lbl-f" class="font-mono font-semibold text-[var(--foreground)] w-10 text-right">20cm</span>
-          <input id="rng-f" type="range" min="0" max="35" value="20" class="w-14 accent-[var(--primary)]" />
+        <label class="slider-item">
+          <span>前出し</span>
+          <span id="lbl-f" class="slider-val">20cm</span>
+          <input id="rng-f" type="range" min="0" max="35" value="20" />
         </label>
       </div>
     </div>
 
-    <!-- 3-Column View: Front Elevation + Side View + Photo Card -->
-    <div class="grid grid-cols-12 gap-2 items-stretch">
-      <!-- Front Elevation (5 cols) -->
-      <div class="col-span-5 border border-[var(--card-border)] rounded bg-[var(--card)] p-1.5">
-        <div class="flex justify-between items-center mb-1 px-1">
-          <span class="font-semibold text-[var(--foreground)]">正面図（すき間幅 635mm）</span>
-          <span class="text-[var(--muted-foreground)]">単位: mm</span>
+    <!-- Main 3-Column Views -->
+    <div class="main-grid">
+      <!-- Front Elevation -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <span class="panel-title">正面図（すき間幅 635mm）</span>
+          <span class="panel-meta">単位: mm</span>
         </div>
-        <svg id="svg-front" viewBox="0 0 360 285" class="w-full h-[240px] block"></svg>
+        <svg id="svg-front" viewBox="0 0 360 285" class="drawing-svg"></svg>
       </div>
 
-      <!-- Side Elevation (4 cols) -->
-      <div class="col-span-4 border border-[var(--card-border)] rounded bg-[var(--card)] p-1.5">
-        <div class="flex justify-between items-center mb-1 px-1">
-          <span class="font-semibold text-[var(--foreground)]">側面図（袖壁・SW 約20cm）</span>
-          <span class="text-[var(--muted-foreground)]">前出し最大35cm</span>
+      <!-- Side Elevation -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <span class="panel-title">側面図（袖壁・SW 約20cm）</span>
+          <span class="panel-meta">前出し最大35cm</span>
         </div>
-        <svg id="svg-side" viewBox="0 0 275 285" class="w-full h-[240px] block"></svg>
+        <svg id="svg-side" viewBox="0 0 275 285" class="drawing-svg"></svg>
       </div>
 
-      <!-- Photo & Spec Card (3 cols) -->
-      <div class="col-span-3 border border-[var(--card-border)] rounded bg-[var(--card)] p-2 flex flex-col justify-between">
+      <!-- Product Photo & Spec Card -->
+      <div class="panel-card">
         <div>
-          <div id="photo-title" class="font-semibold text-[var(--foreground)] truncate mb-1">乾太くん DS-80MSF</div>
-          <div id="photo-box" class="w-full h-[135px] bg-white rounded border border-[var(--card-border)] flex items-center justify-center overflow-hidden p-1"></div>
+          <div class="panel-head">
+            <span id="photo-title" class="panel-title">乾太くん DS-80MSF</span>
+          </div>
+          <div id="photo-box" class="photo-frame"></div>
         </div>
-        <div id="photo-specs" class="mt-1 space-y-0.5 text-[11px] leading-tight text-[var(--muted-foreground)]"></div>
+        <div id="photo-specs" class="specs-list"></div>
       </div>
     </div>
 
     <!-- Status Summary Bar -->
-    <div id="status-bar" class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--card-border)]">
-      <div class="flex flex-wrap items-center gap-1.5" id="badges"></div>
-      <div id="summary-text" class="text-[var(--muted-foreground)] font-mono text-[11px]"></div>
+    <div class="status-bar">
+      <div class="badge-row" id="badges"></div>
+      <div id="summary-text" class="summary-mono"></div>
     </div>
 
-    <!-- Reference Images & Height Table for Customer Explanation / Print -->
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200">
-      <div class="md:col-span-5 border border-slate-200 rounded p-2 bg-slate-50">
-        <div class="font-bold text-slate-800 mb-1">■ リンナイ DS-80MSF 高さ5段階（刻印1〜5）早見表</div>
-        <table class="w-full text-[11px] border-collapse">
+    <!-- DS-80MSF Specific Section (Automatically hidden when other models are selected!) -->
+    <div id="ds80-extra-section" class="ds80-extra">
+      <div class="ref-card">
+        <div class="ref-title">■ リンナイ DS-80MSF 高さ5段階（刻印1〜5）早見表（行をタップで高さ切替）</div>
+        <table class="step-table" id="ds80-table">
           <thead>
-            <tr class="bg-slate-200 text-slate-700">
-              <th class="border border-slate-300 px-1.5 py-0.5">刻印</th>
-              <th class="border border-slate-300 px-1.5 py-0.5">台高さ(外寸)</th>
-              <th class="border border-slate-300 px-1.5 py-0.5">台内寸高</th>
-              <th class="border border-slate-300 px-1.5 py-0.5">エルボ頂点</th>
-              <th class="border border-slate-300 px-1.5 py-0.5">窓下(2000)空き</th>
+            <tr>
+              <th>支柱刻印</th>
+              <th>台高さ(外寸)</th>
+              <th>台内寸高</th>
+              <th>エルボ頂点</th>
+              <th>窓枠下(2000)空き</th>
             </tr>
           </thead>
-          <tbody class="text-center bg-white">
-            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 1</td><td class="border border-slate-300">720 mm</td><td class="border border-slate-300">686 mm</td><td class="border border-slate-300">1,602 mm</td><td class="border border-slate-300 font-bold text-emerald-700">398 mm (39.8cm)</td></tr>
-            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 2</td><td class="border border-slate-300">780 mm</td><td class="border border-slate-300">746 mm</td><td class="border border-slate-300">1,662 mm</td><td class="border border-slate-300 font-bold text-emerald-700">338 mm (33.8cm)</td></tr>
-            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 3</td><td class="border border-slate-300">840 mm</td><td class="border border-slate-300">806 mm</td><td class="border border-slate-300">1,722 mm</td><td class="border border-slate-300 font-bold text-emerald-700">278 mm (27.8cm)</td></tr>
-            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 4</td><td class="border border-slate-300">900 mm</td><td class="border border-slate-300">866 mm</td><td class="border border-slate-300">1,782 mm</td><td class="border border-slate-300 font-bold text-emerald-700">218 mm (21.8cm)</td></tr>
-            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 5</td><td class="border border-slate-300">950 mm</td><td class="border border-slate-300">916 mm</td><td class="border border-slate-300">1,832 mm</td><td class="border border-slate-300 font-bold text-emerald-700">168 mm (16.8cm)</td></tr>
-          </tbody>
+          <tbody id="ds80-tbody"></tbody>
         </table>
-        <div class="mt-1 text-[10px] text-slate-500">※ソレイル本体665mm＋排湿口ガイド67mm＝732mm、90°エルボ150mmの場合</div>
+        <div style="margin-top:6px; font-size:11px; color:var(--muted);">※ソレイル本体665mm＋排湿口ガイド67mm＝732mm。行をタップすると上の図面がその刻印高さに切り替わります。</div>
       </div>
-      <div class="md:col-span-4 border border-slate-200 rounded p-2 bg-slate-50 flex flex-col items-center">
-        <div class="font-bold text-slate-800 mb-1 self-start">■ 施工完成イメージ（90°エルボ1個直抜き）</div>
-        <img src="solaire_photo.jpg" alt="施工完成イメージ" class="max-h-[155px] rounded border border-slate-300 object-contain bg-white" />
-      </div>
-      <div class="md:col-span-3 border border-slate-200 rounded p-2 bg-slate-50 flex flex-col items-center">
-        <div class="font-bold text-slate-800 mb-1 self-start">■ DS-80MSF 公式寸法図</div>
-        <img src="ds80msf_dim.jpg" alt="DS-80MSF公式寸法図" class="max-h-[155px] rounded border border-slate-300 object-contain bg-white" />
+      <div class="ref-card" style="display:flex; flex-direction:column; align-items:center;">
+        <div class="ref-title" style="align-self:flex-start;">■ DS-80MSF 公式寸法図</div>
+        <img src="ds80msf_dim.jpg" alt="DS-80MSF公式寸法図" style="max-height:175px; max-width:100%; object-fit:contain; background:#fff; border:1px solid var(--border); border-radius:6px;" />
       </div>
     </div>
-
   </div>
 
   <script>
@@ -162,11 +397,11 @@
         name: "乾太くん DS-80MSF", w: 644, innerW: 594, d: 639, h_mm: 840, load: "約30kg設計",
         note: "最小幅644mm(内寸594mm) / 5段階高さ(刻印1〜5)", ok: "幅NG(前出し20cmで解消)",
         steps: [
-          { label: "刻印1: 720 (内686)", h: 720, innerH: 686 },
-          { label: "刻印2: 780 (内746)", h: 780, innerH: 746 },
-          { label: "刻印3: 840 (内806)", h: 840, innerH: 806 },
-          { label: "刻印4: 900 (内866)", h: 900, innerH: 866 },
-          { label: "刻印5: 950 (内916)", h: 950, innerH: 916 }
+          { label: "刻印1: 720", h: 720, innerH: 686, mark: "刻印 1" },
+          { label: "刻印2: 780", h: 780, innerH: 746, mark: "刻印 2" },
+          { label: "刻印3: 840", h: 840, innerH: 806, mark: "刻印 3" },
+          { label: "刻印4: 900", h: 900, innerH: 866, mark: "刻印 4" },
+          { label: "刻印5: 950", h: 950, innerH: 916, mark: "刻印 5" }
         ]
       },
       ds80lsf: {
@@ -214,21 +449,16 @@
     const svgF = document.getElementById("svg-front");
     const svgS = document.getElementById("svg-side");
     const stepBox = document.getElementById("step-buttons");
-
-    function cssVar(name) {
-      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
-    }
+    const ds80Section = document.getElementById("ds80-extra-section");
+    const ds80Tbody = document.getElementById("ds80-tbody");
 
     function renderStepButtons() {
       const p = PRESETS[current];
       const curH = Number(rngH.value);
-      let html = `<span class="text-[var(--muted-foreground)] mr-0.5">高さ段階:</span>`;
+      let html = `<span class="step-label" style="color:var(--muted); margin-right:2px;">高さ段階:</span>`;
       p.steps.forEach(st => {
         const active = curH === st.h;
-        const cls = active
-          ? "px-1.5 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
-          : "px-1.5 py-0.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer";
-        html += `<button type="button" data-h="${st.h}" class="step-btn ${cls}">${st.label}</button>`;
+        html += `<button type="button" data-h="${st.h}" class="step-btn ${active ? 'active' : ''}">${st.label}</button>`;
       });
       stepBox.innerHTML = html;
       stepBox.querySelectorAll(".step-btn").forEach(b => {
@@ -239,15 +469,40 @@
       });
     }
 
+    function renderDs80Table(curH, elbowH) {
+      if (current !== "ds80msf") {
+        ds80Section.classList.add("hidden");
+        return;
+      }
+      ds80Section.classList.remove("hidden");
+      let rows = "";
+      PRESETS.ds80msf.steps.forEach(st => {
+        const top = st.h + 732 + elbowH;
+        const clr = 2000 - top;
+        const isAct = curH === st.h;
+        rows += `<tr data-h="${st.h}" class="${isAct ? 'active-row' : ''}">
+          <td>${st.mark}</td>
+          <td>${st.h} mm</td>
+          <td>${st.innerH} mm</td>
+          <td>${top} mm</td>
+          <td style="color:${clr >= 0 ? 'var(--success)' : 'var(--error)'}; font-weight:700;">${clr} mm (${(clr/10).toFixed(1)}cm)</td>
+        </tr>`;
+      });
+      ds80Tbody.innerHTML = rows;
+      ds80Tbody.querySelectorAll("tr").forEach(tr => {
+        tr.addEventListener("click", () => {
+          rngH.value = tr.dataset.h;
+          draw();
+        });
+      });
+    }
+
     function selectPreset(key) {
       current = key;
       const p = PRESETS[key];
       rngH.value = p.h_mm;
       document.querySelectorAll(".preset-btn").forEach(btn => {
-        const active = btn.dataset.preset === key;
-        btn.className = active
-          ? "preset-btn px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer"
-          : "preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer";
+        btn.classList.toggle("active", btn.dataset.preset === key);
       });
       draw();
     }
@@ -258,7 +513,6 @@
     rngH.addEventListener("input", draw);
     rngE.addEventListener("input", draw);
     rngF.addEventListener("input", draw);
-    window.addEventListener("themechange", draw);
 
     function draw() {
       const p = PRESETS[current];
@@ -270,14 +524,15 @@
       lblF.textContent = (fwd_mm / 10) + "cm";
 
       renderStepButtons();
+      renderDs80Table(standH_mm, elbowH);
 
-      const fg = cssVar("--foreground");
-      const muted = cssVar("--muted-foreground");
-      const border = cssVar("--border");
-      const primary = cssVar("--primary");
-      const err = cssVar("--error");
-      const ok = cssVar("--success");
-      const warn = cssVar("--warning");
+      const fg = "#0f172a";
+      const muted = "#475569";
+      const border = "#cbd5e1";
+      const primary = "#0284c7";
+      const err = "#dc2626";
+      const ok = "#16a34a";
+      const warn = "#d97706";
 
       const clearsByFwd = fwd_mm >= 200;
       const isWidthNG = (p.w > 635) && !clearsByFwd;
@@ -291,11 +546,11 @@
       document.getElementById("photo-title").textContent = p.name;
       const photoBox = document.getElementById("photo-box");
       if (IMGS[current]) {
-        photoBox.innerHTML = `<img src="${IMGS[current]}" alt="${p.name}" class="max-h-full max-w-full object-contain" />`;
+        photoBox.innerHTML = `<img src="${IMGS[current]}" alt="${p.name}" />`;
       }
       document.getElementById("photo-specs").innerHTML = `
-        <div>幅: <b class="text-[var(--foreground)]">${p.w}mm</b> (内寸${p.innerW}mm) / 奥行: <b class="text-[var(--foreground)]">${p.d}mm</b></div>
-        <div>設定高: <b class="text-[var(--foreground)]">${standH_mm}mm</b>${innerHText}</div>
+        <div>幅: <b style="color:var(--fg)">${p.w}mm</b> (内寸${p.innerW}mm) / 奥行: <b style="color:var(--fg)">${p.d}mm</b></div>
+        <div>設定高: <b style="color:var(--fg)">${standH_mm}mm</b>${innerHText}</div>
         <div>判定: <b style="color:${isWidthNG ? err : ok}">${judgeText}</b></div>
       `;
 
@@ -419,18 +674,18 @@
       const badges = document.getElementById("badges");
       let bWidth = "";
       if (standW <= gapW) {
-        bWidth = `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">幅OK: ${standW}mm</span>`;
+        bWidth = `<span class="badge" style="background:#dcfce7; color:${ok}">幅OK: ${standW}mm</span>`;
       } else if (clearsPillar) {
-        bWidth = `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">幅OK: ${standW}mm (前出し${fwd_mm/10}cmで袖壁クリア)</span>`;
+        bWidth = `<span class="badge" style="background:#dcfce7; color:${ok}">幅OK: ${standW}mm (前出し${fwd_mm/10}cmで袖壁クリア)</span>`;
       } else {
-        bWidth = `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${err} 18%, transparent); color:${err}">幅NG: ${standW}mm (前出し20cm以上で解消)</span>`;
+        bWidth = `<span class="badge" style="background:#fee2e2; color:${err}">幅NG: ${standW}mm (前出し20cm以上で解消)</span>`;
       }
       const bOutlet = clearsOutlet
-        ? `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">コンセント干渉なし</span>`
-        : `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${warn} 18%, transparent); color:${warn}">コンセント重なり注意(前出し20cm〜で回避)</span>`;
+        ? `<span class="badge" style="background:#dcfce7; color:${ok}">コンセント干渉なし</span>`
+        : `<span class="badge" style="background:#fef3c7; color:${warn}">コンセント重なり注意(前出し20cm〜で回避)</span>`;
       const bWin = winClear_mm >= 0
-        ? `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">窓下空き: ${winClear_mm}mm (${(winClear_mm/10).toFixed(1)}cm)</span>`
-        : `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${err} 18%, transparent); color:${err}">窓に干渉: ${Math.abs(winClear_mm)}mm超過</span>`;
+        ? `<span class="badge" style="background:#dcfce7; color:${ok}">窓下空き: ${winClear_mm}mm (${(winClear_mm/10).toFixed(1)}cm)</span>`
+        : `<span class="badge" style="background:#fee2e2; color:${err}">窓に干渉: ${Math.abs(winClear_mm)}mm超過</span>`;
       badges.innerHTML = bWidth + bOutlet + bWin;
       document.getElementById("summary-text").textContent = `台${standH_mm}+本体732+エルボ${elbowH}=計${elbowTop_mm}mm / 壁〜台前端${totalStandFront}mm`;
     }
