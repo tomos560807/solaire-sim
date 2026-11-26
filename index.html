@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ソレイル（NH-EN12A1）置台・設置シミュレーター</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --card: #ffffff;
+      --card-border: #cbd5e1;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    body {
+      background: var(--background) !important;
+      color: var(--foreground) !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    }
+    @media (max-width: 768px) {
+      .grid-cols-12 > .col-span-5,
+      .grid-cols-12 > .col-span-4,
+      .grid-cols-12 > .col-span-3 {
+        grid-column: span 12 / span 12 !important;
+      }
+    }
+    @page {
+      size: A4 landscape;
+      margin: 8mm;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #000000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-container { max-width: 100% !important; padding: 0 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased p-2 md:p-4 m-0 select-none">
+  <div class="print-container max-w-6xl mx-auto bg-white border border-slate-200 rounded-lg shadow-sm p-3 md:p-4 space-y-2.5 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+      <div>
+        <h1 class="text-sm md:text-base font-bold text-slate-900">パナソニック電気衣類乾燥機「ソレイル（NH-EN12A1）」設置・置台シミュレーター</h1>
+        <p class="text-[11px] text-slate-500">ヨシマチデンキ ／ 現場実測寸法（すき間幅635mm・窓枠下端FL+2000mm・袖壁スイッチ回避）対応</p>
+      </div>
+      <button onclick="window.print()" class="no-print px-3 py-1.5 rounded bg-sky-600 text-white hover:bg-sky-700 cursor-pointer font-semibold shadow-sm">🖨️ A4で印刷 / PDF保存</button>
+    </div>
+    <!-- Row 1: Preset buttons & Print button -->
+    <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-[var(--card-border)]">
+      <div class="flex flex-wrap items-center gap-1" id="presets">
+        <button data-preset="ds80msf" class="preset-btn px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">乾太くん DS-80MSF</button>
+        <button data-preset="ds80lsf" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">乾太くん DS-80LSF</button>
+        <button data-preset="n31uc" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">パナ N-31U-C</button>
+        <button data-preset="nuf51" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">パナ N-UF51</button>
+        <button data-preset="nuf12" class="preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">パナ N-UF12</button>
+      </div>
+      
+    </div>
+
+    <!-- Row 2: Exact Step Height Buttons (刻印1〜5 etc.) & Sliders -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+      <div class="flex flex-wrap items-center gap-1" id="step-buttons"></div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="flex items-center gap-1 text-[var(--muted-foreground)]">
+          台高 <span id="lbl-h" class="font-mono font-semibold text-[var(--foreground)] w-14 text-right">840mm</span>
+          <input id="rng-h" type="range" min="500" max="1390" step="10" value="840" class="w-16 accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center gap-1 text-[var(--muted-foreground)]">
+          エルボ <span id="lbl-e" class="font-mono font-semibold text-[var(--foreground)] w-12 text-right">150mm</span>
+          <input id="rng-e" type="range" min="80" max="250" step="5" value="150" class="w-14 accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center gap-1 text-[var(--muted-foreground)]">
+          前出し <span id="lbl-f" class="font-mono font-semibold text-[var(--foreground)] w-10 text-right">20cm</span>
+          <input id="rng-f" type="range" min="0" max="35" value="20" class="w-14 accent-[var(--primary)]" />
+        </label>
+      </div>
+    </div>
+
+    <!-- 3-Column View: Front Elevation + Side View + Photo Card -->
+    <div class="grid grid-cols-12 gap-2 items-stretch">
+      <!-- Front Elevation (5 cols) -->
+      <div class="col-span-5 border border-[var(--card-border)] rounded bg-[var(--card)] p-1.5">
+        <div class="flex justify-between items-center mb-1 px-1">
+          <span class="font-semibold text-[var(--foreground)]">正面図（すき間幅 635mm）</span>
+          <span class="text-[var(--muted-foreground)]">単位: mm</span>
+        </div>
+        <svg id="svg-front" viewBox="0 0 360 285" class="w-full h-[240px] block"></svg>
+      </div>
+
+      <!-- Side Elevation (4 cols) -->
+      <div class="col-span-4 border border-[var(--card-border)] rounded bg-[var(--card)] p-1.5">
+        <div class="flex justify-between items-center mb-1 px-1">
+          <span class="font-semibold text-[var(--foreground)]">側面図（袖壁・SW 約20cm）</span>
+          <span class="text-[var(--muted-foreground)]">前出し最大35cm</span>
+        </div>
+        <svg id="svg-side" viewBox="0 0 275 285" class="w-full h-[240px] block"></svg>
+      </div>
+
+      <!-- Photo & Spec Card (3 cols) -->
+      <div class="col-span-3 border border-[var(--card-border)] rounded bg-[var(--card)] p-2 flex flex-col justify-between">
+        <div>
+          <div id="photo-title" class="font-semibold text-[var(--foreground)] truncate mb-1">乾太くん DS-80MSF</div>
+          <div id="photo-box" class="w-full h-[135px] bg-white rounded border border-[var(--card-border)] flex items-center justify-center overflow-hidden p-1"></div>
+        </div>
+        <div id="photo-specs" class="mt-1 space-y-0.5 text-[11px] leading-tight text-[var(--muted-foreground)]"></div>
+      </div>
+    </div>
+
+    <!-- Status Summary Bar -->
+    <div id="status-bar" class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--card-border)]">
+      <div class="flex flex-wrap items-center gap-1.5" id="badges"></div>
+      <div id="summary-text" class="text-[var(--muted-foreground)] font-mono text-[11px]"></div>
+    </div>
+
+    <!-- Reference Images & Height Table for Customer Explanation / Print -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200">
+      <div class="md:col-span-5 border border-slate-200 rounded p-2 bg-slate-50">
+        <div class="font-bold text-slate-800 mb-1">■ リンナイ DS-80MSF 高さ5段階（刻印1〜5）早見表</div>
+        <table class="w-full text-[11px] border-collapse">
+          <thead>
+            <tr class="bg-slate-200 text-slate-700">
+              <th class="border border-slate-300 px-1.5 py-0.5">刻印</th>
+              <th class="border border-slate-300 px-1.5 py-0.5">台高さ(外寸)</th>
+              <th class="border border-slate-300 px-1.5 py-0.5">台内寸高</th>
+              <th class="border border-slate-300 px-1.5 py-0.5">エルボ頂点</th>
+              <th class="border border-slate-300 px-1.5 py-0.5">窓下(2000)空き</th>
+            </tr>
+          </thead>
+          <tbody class="text-center bg-white">
+            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 1</td><td class="border border-slate-300">720 mm</td><td class="border border-slate-300">686 mm</td><td class="border border-slate-300">1,602 mm</td><td class="border border-slate-300 font-bold text-emerald-700">398 mm (39.8cm)</td></tr>
+            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 2</td><td class="border border-slate-300">780 mm</td><td class="border border-slate-300">746 mm</td><td class="border border-slate-300">1,662 mm</td><td class="border border-slate-300 font-bold text-emerald-700">338 mm (33.8cm)</td></tr>
+            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 3</td><td class="border border-slate-300">840 mm</td><td class="border border-slate-300">806 mm</td><td class="border border-slate-300">1,722 mm</td><td class="border border-slate-300 font-bold text-emerald-700">278 mm (27.8cm)</td></tr>
+            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 4</td><td class="border border-slate-300">900 mm</td><td class="border border-slate-300">866 mm</td><td class="border border-slate-300">1,782 mm</td><td class="border border-slate-300 font-bold text-emerald-700">218 mm (21.8cm)</td></tr>
+            <tr><td class="border border-slate-300 py-0.5 font-semibold">刻印 5</td><td class="border border-slate-300">950 mm</td><td class="border border-slate-300">916 mm</td><td class="border border-slate-300">1,832 mm</td><td class="border border-slate-300 font-bold text-emerald-700">168 mm (16.8cm)</td></tr>
+          </tbody>
+        </table>
+        <div class="mt-1 text-[10px] text-slate-500">※ソレイル本体665mm＋排湿口ガイド67mm＝732mm、90°エルボ150mmの場合</div>
+      </div>
+      <div class="md:col-span-4 border border-slate-200 rounded p-2 bg-slate-50 flex flex-col items-center">
+        <div class="font-bold text-slate-800 mb-1 self-start">■ 施工完成イメージ（90°エルボ1個直抜き）</div>
+        <img src="solaire_photo.jpg" alt="施工完成イメージ" class="max-h-[155px] rounded border border-slate-300 object-contain bg-white" />
+      </div>
+      <div class="md:col-span-3 border border-slate-200 rounded p-2 bg-slate-50 flex flex-col items-center">
+        <div class="font-bold text-slate-800 mb-1 self-start">■ DS-80MSF 公式寸法図</div>
+        <img src="ds80msf_dim.jpg" alt="DS-80MSF公式寸法図" class="max-h-[155px] rounded border border-slate-300 object-contain bg-white" />
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const IMGS = {"desn76": "data:image/jpeg;base64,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", "nuf12": "data:image/jpeg;base64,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lKwTOWjQZZfXb/eX1Q/gQav6TrEN8Ejcqk7AkYPyyY6lSfTup5Hcd61KxNY0UTs1xZbY7kkMyHISUjoTjlWHZhyPemB558PD/wAXKm/7Bsn/AKOWvXq8d+HJ/wCLlyA9f7Mkz/39WvYqHuAUUUUgCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigDyT43H97EP+mC/+hmvTNA/5Aenf9e0f/oArzD44f6+H/r3H/oZr03w4wbw9pjKQQbWLBB/2BVPYDRoooqQCiiigAooooAKKKKAPG/h2f+Lnye+my/8Ao5a9krxj4dnHxTYf9Q2X/wBGrXs9N7gFFFFIAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAqG9uoLG0lubuVYoIl3O7dAKddXEVrbyT3EixwxqWZ2OAAK8M8eeLbnxJfpZ2CyfZA4WGFR80jdAxHr6Dt9aaVwKXjfXrjxdrohsbd2DlYYIgMuRknn3Oc+wr3Tw7ZPp2g6dZy7fMt7eOJ9vTIUA4/GuZ+HPguPw9bC8vlV9WmX5j1EKn+Fff1P9K7ahsAooopAFFFFABRRRQAUGiuT+IvilPDejt5Tr9unUiIH+Ad3PsP50Aed+ALmNPi4kbNzLp06p7kSA/wAga9wrwf4JeHtU1LxHH4unZI9LjjmtbdJAfMlBxlx2AyCM17xTe4BRRRSAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApk0scELyzOqRoCzMxwAB3NPrH8YadPq3hnULK02+fNFhAxwCcg4z+FAHk3xB8ZSa5cfY7AuLFWwqgcyt2JH8h+PWuy+GvgkaPGup6ogOpyD5EPPkKf/Zj3Pbp61D8OvAjaXKNT1uNTfg/uYdwYQ/7RI4Lfyr0Wm2AUUUUgCiiigAooooAKKKDwKAKesajb6Tps97ePthiXJ9SewHuTxXz80F/8TfHLWbsyWgIkvZFPEMIPyxqfU9Prk9jWt8UvFc+uapFpmkBpoxL5VvGn/LeU8bvoOg/E969O+HXhOHwl4fjtcrJfTHzbuYf8tJD/QdB/wDXp7AdHZWsFjZw2tpEsNvCgjjjUYCqBgAVNRRSAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApsi742X1BFOooA8v+GXga40jWry/1u023FsfKs33qyMD951wcg4wOQDya9QoooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//2Q==", "nuf51": "data:image/jpeg;base64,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/wCFVtE077NH50w/fOOAf4R/jWrTBBRRRSGFFFFABRRRQAUUUUAFFFFABRRRQAUUUE4BJ6CgDP1EsZlXaCoGevOazPCt0j3moWxZBIjK4QPlihyN2OwyCPwqTWbvyLWabPzH5V+p6VH4W8ORaXeXupvNPJeX8UKSK5GyJYw21VGOOXYnOck0+gup0dFFFIYUUUUAFFFFABRRRQAUUUUAFFFFABTJnKJkdelLK4jUk/hWVfagkTqJTyew7UAVNYuHjUIOC/JPtRoGn+Ywupx8o/1anufWobG3fVbxpZsiBDz/APEiuoUBVAUAAcACnsIKKKKQwooooAKKKKACiiigAooooAKKKKACiiigAqveybY9o6t/KrFZWoXCqJJWPyIP5UAZcqf2hrtva9YoP3sn+H8vzrqawfCUDG3mvZR+8uXJH+6P/r5repsSCiiikMKKKKACiiigAooooAKKKKACiiigDLvrkqJGIzszgVgwQy6jebFPJ5Zv7orL8V+MP7K8Vx6DLoGu3H2vYIr22tvNg+Y9yOQFPWu702ySyt9i8ueXb1NMncntoI7aFYohhFFSUUUigooooAKKKKACiiigAooooAKKKKACiiigAooooAiupPLiPPJ4FcxrrPN9nsofv3Dgfh/n+Vb17KCwUdF61R0+NbnWHnwClsmxT6u3J/IfzoQmbFvEsEEcUYwiKFH0FSUUUDCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKbK4jjZj2FOqtqIzZyfh/OgDD1y5MFjI2f3knyj8eta2hWhstMhib/WEbn/AN4/5x+FZAsjd6haK6ny42Mj5HYdP1xXTU+gkFFFFIYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABUV3bx3VtJBMCUkUqcHB5HY9j71LRQBwfgT4cReEtVmvR4h1/VFKNHDBqF35kcKkgnAxyflAya7yiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//2Q==", "n31uc": "data:image/jpeg;base64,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2kzWEcMaw2c7FZXIHzDOMDnpkjrXsOlDbpdmB0EKD/x0VarRRVrMVyvpqzrp9st3t+0iJRLt6bsDOPxzViiiqEFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAUde0uHWtFvtMunlSC8heB2iOGAYYJB7GuB8B/Ca38I+I11NNd1O/jiieOC3uiCIy2AWyOvAx0FemUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABXkvj7nxNef7qf+gCvWq8m8c8+Jb76L/6AKyq7DR6jpvGn2o/6ZL/IVYqCw/48bf8A65r/ACFT1ohBRRRTAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAPSvB/HPi/Q08Z6tZz6hFBcQSCN1lBXBCDvjFe8VyviH4e+E/EVxJcaxoNjcXEn35tmyRuMcsuCamUebQDd0S5jvNGsLmDJimgjkQkYOCoIq7UVpbxWlrDbWyCOCFFjjReiqBgAfgKlqgCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP//Z", "ds80msf": "data:image/jpeg;base64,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", "ds80lsf": "data:image/jpeg;base64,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"};
+
+    const PRESETS = {
+      ds80msf: {
+        name: "乾太くん DS-80MSF", w: 644, innerW: 594, d: 639, h_mm: 840, load: "約30kg設計",
+        note: "最小幅644mm(内寸594mm) / 5段階高さ(刻印1〜5)", ok: "幅NG(前出し20cmで解消)",
+        steps: [
+          { label: "刻印1: 720 (内686)", h: 720, innerH: 686 },
+          { label: "刻印2: 780 (内746)", h: 780, innerH: 746 },
+          { label: "刻印3: 840 (内806)", h: 840, innerH: 806 },
+          { label: "刻印4: 900 (内866)", h: 900, innerH: 866 },
+          { label: "刻印5: 950 (内916)", h: 950, innerH: 916 }
+        ]
+      },
+      ds80lsf: {
+        name: "乾太くん DS-80LSF", w: 612, innerW: 562, d: 486, h_mm: 517, load: "約30kg設計",
+        note: "幅612mm / 高さ517mm固定・奥行486mm", ok: "幅OK・低すぎ注意",
+        steps: [{ label: "固定: 517mm", h: 517, innerH: 483 }]
+      },
+      n31uc: {
+        name: "パナ N-31U-C", w: 704, innerW: 650, d: 432, h_mm: 512, load: "従来機専用",
+        note: "幅704mm(+69mm)・台高512mm固定", ok: "幅NG・非対応",
+        steps: [{ label: "固定: 512mm (全高537)", h: 512, innerH: 480 }]
+      },
+      nuf51: {
+        name: "パナ N-UF51", w: 644, innerW: 594, d: 586, h_mm: 1150, load: "従来機専用",
+        note: "最小幅644mm / 高さ5段階(1150〜1390mm)", ok: "幅NG・非対応",
+        steps: [
+          { label: "1段: 1150", h: 1150 },
+          { label: "2段: 1210", h: 1210 },
+          { label: "3段: 1270", h: 1270 },
+          { label: "4段: 1330", h: 1330 },
+          { label: "5段: 1390", h: 1390 }
+        ]
+      },
+      nuf12: {
+        name: "パナ N-UF12", w: 645, innerW: 595, d: 535, h_mm: 1130, load: "従来機専用",
+        note: "固定幅645mm / 高さ6段階(1130〜1280mm)", ok: "幅NG・非対応",
+        steps: [
+          { label: "1130", h: 1130 },
+          { label: "1150", h: 1150 },
+          { label: "1180", h: 1180 },
+          { label: "1200", h: 1200 },
+          { label: "1230", h: 1230 },
+          { label: "1280", h: 1280 }
+        ]
+      }
+    };
+
+    let current = "ds80msf";
+    const rngH = document.getElementById("rng-h");
+    const rngE = document.getElementById("rng-e");
+    const rngF = document.getElementById("rng-f");
+    const lblH = document.getElementById("lbl-h");
+    const lblE = document.getElementById("lbl-e");
+    const lblF = document.getElementById("lbl-f");
+    const svgF = document.getElementById("svg-front");
+    const svgS = document.getElementById("svg-side");
+    const stepBox = document.getElementById("step-buttons");
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
+    }
+
+    function renderStepButtons() {
+      const p = PRESETS[current];
+      const curH = Number(rngH.value);
+      let html = `<span class="text-[var(--muted-foreground)] mr-0.5">高さ段階:</span>`;
+      p.steps.forEach(st => {
+        const active = curH === st.h;
+        const cls = active
+          ? "px-1.5 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+          : "px-1.5 py-0.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer";
+        html += `<button type="button" data-h="${st.h}" class="step-btn ${cls}">${st.label}</button>`;
+      });
+      stepBox.innerHTML = html;
+      stepBox.querySelectorAll(".step-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          rngH.value = b.dataset.h;
+          draw();
+        });
+      });
+    }
+
+    function selectPreset(key) {
+      current = key;
+      const p = PRESETS[key];
+      rngH.value = p.h_mm;
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        const active = btn.dataset.preset === key;
+        btn.className = active
+          ? "preset-btn px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer"
+          : "preset-btn px-2 py-1 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer";
+      });
+      draw();
+    }
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => selectPreset(btn.dataset.preset));
+    });
+    rngH.addEventListener("input", draw);
+    rngE.addEventListener("input", draw);
+    rngF.addEventListener("input", draw);
+    window.addEventListener("themechange", draw);
+
+    function draw() {
+      const p = PRESETS[current];
+      const standH_mm = Number(rngH.value);
+      const elbowH = Number(rngE.value);
+      const fwd_mm = Number(rngF.value) * 10;
+      lblH.textContent = standH_mm + "mm";
+      lblE.textContent = elbowH + "mm";
+      lblF.textContent = (fwd_mm / 10) + "cm";
+
+      renderStepButtons();
+
+      const fg = cssVar("--foreground");
+      const muted = cssVar("--muted-foreground");
+      const border = cssVar("--border");
+      const primary = cssVar("--primary");
+      const err = cssVar("--error");
+      const ok = cssVar("--success");
+      const warn = cssVar("--warning");
+
+      const clearsByFwd = fwd_mm >= 200;
+      const isWidthNG = (p.w > 635) && !clearsByFwd;
+      const judgeText = (p.w <= 635)
+        ? "幅OK"
+        : (clearsByFwd ? "幅OK（前出し20cm〜で袖壁クリア）" : p.ok);
+
+      const matchedStep = p.steps.find(s => s.h === standH_mm);
+      const innerHText = matchedStep && matchedStep.innerH ? ` (内寸高 ${matchedStep.innerH}mm)` : "";
+
+      document.getElementById("photo-title").textContent = p.name;
+      const photoBox = document.getElementById("photo-box");
+      if (IMGS[current]) {
+        photoBox.innerHTML = `<img src="${IMGS[current]}" alt="${p.name}" class="max-h-full max-w-full object-contain" />`;
+      }
+      document.getElementById("photo-specs").innerHTML = `
+        <div>幅: <b class="text-[var(--foreground)]">${p.w}mm</b> (内寸${p.innerW}mm) / 奥行: <b class="text-[var(--foreground)]">${p.d}mm</b></div>
+        <div>設定高: <b class="text-[var(--foreground)]">${standH_mm}mm</b>${innerHText}</div>
+        <div>判定: <b style="color:${isWidthNG ? err : ok}">${judgeText}</b></div>
+      `;
+
+      // --- FRONT ELEVATION ---
+      const sc = 0.104;
+      const fy = (mm) => 268 - mm * sc;
+      const fx = (mm) => 115 + mm * sc;
+      const gapW = 635, dryerW = 606, dryerH = 665, guideH = 67, winBottom = 2000;
+      const pillarDepth = 200;
+      const rearGap = 45 + fwd_mm;
+      const clearsPillar = fwd_mm >= 200;
+      const standW = p.w;
+      const widthOver = (standW > gapW) && !clearsPillar;
+      const standXmm = (gapW - standW) / 2;
+      const dryerXmm = (gapW - dryerW) / 2;
+      const elbowTop_mm = standH_mm + dryerH + guideH + elbowH;
+      const winClear_mm = winBottom - elbowTop_mm;
+
+      let fHtml = "";
+      fHtml += `<line x1="10" y1="${fy(0)}" x2="350" y2="${fy(0)}" stroke="${fg}" stroke-width="1.5"/>`;
+      fHtml += `<rect x="${fx(-300)}" y="${fy(2320)}" width="${520*sc}" height="${320*sc}" fill="none" stroke="${muted}" stroke-dasharray="3,2"/>`;
+      fHtml += `<line x1="20" y1="${fy(winBottom)}" x2="260" y2="${fy(winBottom)}" stroke="${warn}" stroke-width="1.2" stroke-dasharray="4,2"/>`;
+      fHtml += `<text x="22" y="${fy(winBottom)-4}" fill="${warn}" font-size="10" font-weight="600">窓枠下端 FL+2000</text>`;
+      fHtml += `<rect x="${fx(-460)}" y="${fy(780)}" width="${460*sc}" height="${220*sc}" fill="none" stroke="${muted}" stroke-width="1.2"/>`;
+      fHtml += `<line x1="${fx(-230)}" y1="${fy(560)}" x2="${fx(-230)}" y2="${fy(0)}" stroke="${muted}" stroke-width="1"/>`;
+      fHtml += `<text x="${fx(-430)}" y="${fy(660)}" fill="${muted}" font-size="10">シンク</text>`;
+      fHtml += `<rect x="${fx(-380)}" y="${fy(1350)}" width="${400*sc}" height="5" fill="${muted}" opacity="0.45"/>`;
+      fHtml += `<rect x="${fx(-380)}" y="${fy(1650)}" width="${420*sc}" height="5" fill="${muted}" opacity="0.45"/>`;
+      fHtml += `<text x="${fx(-375)}" y="${fy(1650)-4}" fill="${muted}" font-size="9">可動棚</text>`;
+      fHtml += `<rect x="${fx(gapW)}" y="${fy(2400)}" width="${220*sc}" height="${2400*sc}" fill="${border}" opacity="0.25" stroke="${fg}" stroke-width="1.2"/>`;
+      fHtml += `<text x="${fx(gapW)+6}" y="${fy(1500)}" fill="${fg}" font-size="10">袖壁</text>`;
+      fHtml += `<rect x="${fx(gapW)+4}" y="${fy(1050)}" width="14" height="${120*sc}" fill="none" stroke="${primary}" stroke-width="1"/>`;
+      fHtml += `<text x="${fx(gapW)+22}" y="${fy(980)}" fill="${primary}" font-size="9">200V</text>`;
+      fHtml += `<rect x="${fx(gapW)+4}" y="${fy(1230)}" width="14" height="${140*sc}" fill="none" stroke="${muted}" stroke-width="1"/>`;
+      fHtml += `<text x="${fx(gapW)+22}" y="${fy(1140)}" fill="${muted}" font-size="9">水栓SW</text>`;
+      fHtml += `<line x1="${fx(0)}" y1="${fy(-110)}" x2="${fx(gapW)}" y2="${fy(-110)}" stroke="${fg}" stroke-width="1"/>`;
+      fHtml += `<text x="${fx(gapW/2)}" y="${fy(-110)+11}" text-anchor="middle" fill="${fg}" font-size="10" font-weight="600">すき間幅 635mm</text>`;
+
+      const standColor = widthOver ? err : primary;
+      fHtml += `<rect x="${fx(standXmm)}" y="${fy(standH_mm)}" width="${standW*sc}" height="${standH_mm*sc}" fill="${standColor}" fill-opacity="0.12" stroke="${standColor}" stroke-width="1.8"/>`;
+      fHtml += `<text x="${fx(gapW/2)}" y="${fy(standH_mm/2)}" text-anchor="middle" fill="${standColor}" font-size="10" font-weight="600">台 W${standW}×H${standH_mm}</text>`;
+      if (widthOver) {
+        fHtml += `<text x="${fx(gapW/2)}" y="${fy(standH_mm/2)+13}" text-anchor="middle" fill="${err}" font-size="10" font-weight="700">▲幅 +${standW-gapW}mm 干渉!</text>`;
+      } else if (standW > gapW && clearsPillar) {
+        fHtml += `<text x="${fx(gapW/2)}" y="${fy(standH_mm/2)+13}" text-anchor="middle" fill="${ok}" font-size="9.5" font-weight="700">✓前出し${fwd_mm/10}cmで袖壁クリア</text>`;
+      }
+
+      fHtml += `<rect x="${fx(dryerXmm)}" y="${fy(standH_mm + dryerH)}" width="${dryerW*sc}" height="${dryerH*sc}" rx="3" fill="${primary}" fill-opacity="0.18" stroke="${fg}" stroke-width="1.5"/>`;
+      fHtml += `<circle cx="${fx(dryerXmm + dryerW/2)}" cy="${fy(standH_mm + dryerH*0.52)}" r="${210*sc}" fill="none" stroke="${fg}" stroke-width="1.1"/>`;
+      fHtml += `<text x="${fx(dryerXmm + dryerW/2)}" y="${fy(standH_mm + dryerH*0.52)+4}" text-anchor="middle" fill="${fg}" font-size="10" font-weight="600">ソレイル</text>`;
+      fHtml += `<text x="${fx(dryerXmm + dryerW/2)}" y="${fy(standH_mm + dryerH*0.52)+15}" text-anchor="middle" fill="${muted}" font-size="8.5">H665+ガイド67</text>`;
+
+      const ductX = fx(dryerXmm + 108);
+      fHtml += `<rect x="${ductX-5}" y="${fy(standH_mm + dryerH + guideH)}" width="10" height="${guideH*sc}" fill="${muted}" opacity="0.5" stroke="${fg}"/>`;
+      fHtml += `<path d="M ${ductX-5} ${fy(standH_mm + dryerH + guideH)} Q ${ductX-5} ${fy(elbowTop_mm)} ${ductX+18} ${fy(elbowTop_mm)} L ${ductX+18} ${fy(elbowTop_mm)+10} Q ${ductX+5} ${fy(elbowTop_mm)+10} ${ductX+5} ${fy(standH_mm + dryerH + guideH)} Z" fill="${muted}" opacity="0.4" stroke="${fg}"/>`;
+      const clrCol = winClear_mm >= 0 ? ok : err;
+      fHtml += `<line x1="${ductX-25}" y1="${fy(elbowTop_mm)}" x2="${fx(gapW)-5}" y2="${fy(elbowTop_mm)}" stroke="${clrCol}" stroke-width="1" stroke-dasharray="2,2"/>`;
+      if (winClear_mm >= 0) {
+        const midY = (fy(winBottom) + fy(elbowTop_mm)) / 2;
+        fHtml += `<line x1="${ductX+34}" y1="${fy(winBottom)}" x2="${ductX+34}" y2="${fy(elbowTop_mm)}" stroke="${ok}" stroke-width="1.5"/>`;
+        fHtml += `<line x1="${ductX+30}" y1="${fy(winBottom)}" x2="${ductX+38}" y2="${fy(winBottom)}" stroke="${ok}" stroke-width="1.5"/>`;
+        fHtml += `<line x1="${ductX+30}" y1="${fy(elbowTop_mm)}" x2="${ductX+38}" y2="${fy(elbowTop_mm)}" stroke="${ok}" stroke-width="1.5"/>`;
+        fHtml += `<text x="${ductX+42}" y="${midY+3}" fill="${ok}" font-size="10" font-weight="700">↕窓下空き ${winClear_mm}mm (${(winClear_mm/10).toFixed(1)}cm)</text>`;
+      } else {
+        fHtml += `<text x="${ductX+30}" y="${fy(winBottom)+12}" fill="${err}" font-size="10" font-weight="700">▲窓枠に ${Math.abs(winClear_mm)}mm 干渉!</text>`;
+      }
+      fHtml += `<text x="${fx(gapW)+6}" y="${fy(elbowTop_mm)+3}" fill="${clrCol}" font-size="9.5" font-weight="600">エルボ頂点 ${elbowTop_mm}</text>`;
+      svgF.innerHTML = fHtml;
+
+      // --- SIDE ELEVATION ---
+      const sx = (mm) => 34 + mm * sc;
+      const dryerD = 544, doorOpenD = 960;
+      const totalStandFront = rearGap + p.d;
+      const totalDryerFront = rearGap + dryerD;
+      const outletD1 = 110, outletD2 = 200;
+      const clearsOutlet = fwd_mm >= 200;
+      let sHtml = "";
+      sHtml += `<line x1="8" y1="${fy(0)}" x2="270" y2="${fy(0)}" stroke="${fg}" stroke-width="1.5"/>`;
+      sHtml += `<line x1="${sx(0)}" y1="${fy(0)}" x2="${sx(0)}" y2="${fy(2350)}" stroke="${fg}" stroke-width="2"/>`;
+      sHtml += `<text x="${sx(0)-28}" y="${fy(1850)}" fill="${muted}" font-size="9">背面壁</text>`;
+      sHtml += `<line x1="${sx(0)}" y1="${fy(winBottom)}" x2="${sx(220)}" y2="${fy(winBottom)}" stroke="${warn}" stroke-dasharray="3,2"/>`;
+      sHtml += `<text x="${sx(0)+4}" y="${fy(winBottom)-4}" fill="${warn}" font-size="9">窓下 2000</text>`;
+
+      sHtml += `<rect x="${sx(0)}" y="${fy(2300)}" width="${pillarDepth*sc}" height="${2300*sc}" fill="${border}" fill-opacity="0.18" stroke="${muted}" stroke-width="1" stroke-dasharray="3,2"/>`;
+      sHtml += `<text x="${sx(pillarDepth/2)}" y="${fy(1550)}" text-anchor="middle" fill="${muted}" font-size="8.5">袖壁 奥行${pillarDepth}</text>`;
+      const swCol = clearsOutlet ? ok : warn;
+      sHtml += `<rect x="${sx(outletD1)}" y="${fy(1230)}" width="${(outletD2-outletD1)*sc}" height="${140*sc}" fill="none" stroke="${swCol}" stroke-width="1.2"/>`;
+      sHtml += `<text x="${sx(outletD1)}" y="${fy(1245)}" fill="${swCol}" font-size="8">水栓SW</text>`;
+      sHtml += `<rect x="${sx(outletD1)}" y="${fy(1050)}" width="${(outletD2-outletD1)*sc}" height="${120*sc}" fill="none" stroke="${swCol}" stroke-width="1.2"/>`;
+      sHtml += `<text x="${sx(outletD1)}" y="${fy(870)}" fill="${swCol}" font-size="8" font-weight="600">200V(〜20cm)</text>`;
+
+      if (current === "ds80msf") {
+        const topArmD = 525;
+        sHtml += `<rect x="${sx(rearGap)}" y="${fy(standH_mm)}" width="${topArmD*sc}" height="${34*sc}" fill="${standColor}" fill-opacity="0.25" stroke="${standColor}" stroke-width="1.5"/>`;
+        sHtml += `<rect x="${sx(rearGap)}" y="${fy(standH_mm)}" width="${35*sc}" height="${standH_mm*sc}" fill="${standColor}" fill-opacity="0.2" stroke="${standColor}" stroke-width="1.5"/>`;
+        sHtml += `<rect x="${sx(rearGap)}" y="${fy(55)}" width="${p.d*sc}" height="${55*sc}" fill="${standColor}" fill-opacity="0.25" stroke="${standColor}" stroke-width="1.5"/>`;
+        sHtml += `<line x1="${sx(rearGap + 35)}" y1="${fy(577)}" x2="${sx(rearGap + p.d - 10)}" y2="${fy(55)}" stroke="${standColor}" stroke-width="2.5"/>`;
+      } else {
+        sHtml += `<rect x="${sx(rearGap)}" y="${fy(standH_mm)}" width="${p.d*sc}" height="${standH_mm*sc}" fill="${standColor}" fill-opacity="0.12" stroke="${standColor}" stroke-width="1.5"/>`;
+      }
+
+      sHtml += `<line x1="${sx(0)}" y1="${fy(-115)}" x2="${sx(totalStandFront)}" y2="${fy(-115)}" stroke="${primary}" stroke-width="1.5"/>`;
+      sHtml += `<line x1="${sx(0)}" y1="${fy(0)}" x2="${sx(0)}" y2="${fy(-140)}" stroke="${muted}" stroke-width="0.8" stroke-dasharray="2,2"/>`;
+      sHtml += `<line x1="${sx(totalStandFront)}" y1="${fy(0)}" x2="${sx(totalStandFront)}" y2="${fy(-140)}" stroke="${primary}" stroke-width="1" stroke-dasharray="2,2"/>`;
+      sHtml += `<text x="${sx(totalStandFront/2)}" y="${fy(-115)+11}" text-anchor="middle" fill="${primary}" font-size="9.5" font-weight="700">壁〜台前端 ${totalStandFront}mm (${(totalStandFront/10).toFixed(1)}cm)</text>`;
+
+      sHtml += `<rect x="${sx(rearGap)}" y="${fy(standH_mm + dryerH)}" width="${dryerD*sc}" height="${dryerH*sc}" rx="2" fill="${primary}" fill-opacity="0.18" stroke="${fg}" stroke-width="1.5"/>`;
+      sHtml += `<text x="${sx(rearGap + dryerD/2)}" y="${fy(standH_mm + dryerH/2)+3}" text-anchor="middle" fill="${fg}" font-size="9">壁〜本体前 ${totalDryerFront}</text>`;
+      sHtml += `<rect x="${sx(rearGap + dryerD)}" y="${fy(standH_mm + dryerH - 60)}" width="${(doorOpenD - dryerD)*sc}" height="${450*sc}" fill="none" stroke="${muted}" stroke-dasharray="3,2"/>`;
+      sHtml += `<text x="${sx(rearGap + dryerD + 22)}" y="${fy(standH_mm + dryerH/2)}" fill="${muted}" font-size="8.5">扉開${rearGap+doorOpenD}</text>`;
+      sHtml += `<text x="${sx(rearGap/2)}" y="${fy(standH_mm + dryerH + 40)}" text-anchor="middle" fill="${fg}" font-size="9">壁離隔${rearGap}</text>`;
+      sHtml += `<rect x="${sx(rearGap + 50)}" y="${fy(standH_mm + dryerH + guideH)}" width="10" height="${guideH*sc}" fill="${muted}" opacity="0.5" stroke="${fg}"/>`;
+      sHtml += `<path d="M ${sx(rearGap + 55)} ${fy(standH_mm + dryerH + guideH)} L ${sx(rearGap + 55)} ${fy(elbowTop_mm - 50)} L ${sx(0)} ${fy(elbowTop_mm - 50)}" fill="none" stroke="${fg}" stroke-width="8" opacity="0.35"/>`;
+      if (winClear_mm >= 0) {
+        const sMidY = (fy(winBottom) + fy(elbowTop_mm)) / 2;
+        sHtml += `<line x1="${sx(rearGap + 95)}" y1="${fy(winBottom)}" x2="${sx(rearGap + 95)}" y2="${fy(elbowTop_mm)}" stroke="${ok}" stroke-width="1.5"/>`;
+        sHtml += `<text x="${sx(rearGap + 100)}" y="${sMidY+3}" fill="${ok}" font-size="9.5" font-weight="700">空き${winClear_mm}mm</text>`;
+      }
+      svgS.innerHTML = sHtml;
+
+      const badges = document.getElementById("badges");
+      let bWidth = "";
+      if (standW <= gapW) {
+        bWidth = `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">幅OK: ${standW}mm</span>`;
+      } else if (clearsPillar) {
+        bWidth = `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">幅OK: ${standW}mm (前出し${fwd_mm/10}cmで袖壁クリア)</span>`;
+      } else {
+        bWidth = `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${err} 18%, transparent); color:${err}">幅NG: ${standW}mm (前出し20cm以上で解消)</span>`;
+      }
+      const bOutlet = clearsOutlet
+        ? `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">コンセント干渉なし</span>`
+        : `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${warn} 18%, transparent); color:${warn}">コンセント重なり注意(前出し20cm〜で回避)</span>`;
+      const bWin = winClear_mm >= 0
+        ? `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${ok} 18%, transparent); color:${ok}">窓下空き: ${winClear_mm}mm (${(winClear_mm/10).toFixed(1)}cm)</span>`
+        : `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb, ${err} 18%, transparent); color:${err}">窓に干渉: ${Math.abs(winClear_mm)}mm超過</span>`;
+      badges.innerHTML = bWidth + bOutlet + bWin;
+      document.getElementById("summary-text").textContent = `台${standH_mm}+本体732+エルボ${elbowH}=計${elbowTop_mm}mm / 壁〜台前端${totalStandFront}mm`;
+    }
+
+    selectPreset("ds80msf");
+  </script>
+</body>
+</html>
